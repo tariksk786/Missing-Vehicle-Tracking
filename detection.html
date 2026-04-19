@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrackSafe – AI Detection Engine</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="features.css"/>
+</head>
+<body data-page="detection">
+<canvas id="particleCanvas"></canvas>
+<div id="toastNotif" class="toast-notif hidden"><span id="toastIcon">✅</span><span id="toastMsg">Done</span></div>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="1.5"/><circle cx="14" cy="14" r="2.5" fill="#38bdf8"/><path d="M14 6L14 8M14 20L14 22M6 14L8 14M20 14L22 14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div><div class="brand-name">TrackSafe</div><div class="brand-sub">SMART POLICING</div></div>
+  </div>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="detection.html" class="nav-link active">Detection</a>
+    <a href="faceid.html" class="nav-link">Deep Search</a>
+    <a href="result.html" class="nav-link">Results</a>
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="analytics.html" class="nav-link">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <div class="sys-status"><span class="status-dot pulse-green"></span><span class="status-text">SYS ONLINE</span></div>
+    <div class="nav-time" id="navClock"></div>
+    <div class="officer-chip" id="officerChip"></div>
+    <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+  </div>
+</nav>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-badge">// VEHICLE IDENTIFICATION MODULE</div>
+    <h1 class="page-title">AI <span class="neon-cyan">Detection</span> Engine</h1>
+    <p class="page-sub">Upload vehicle image or select a sample — AI analysis begins instantly</p>
+  </div>
+
+  <!-- MAIN DETECTION LAYOUT -->
+  <div class="detection-layout">
+    <div class="upload-zone-wrap">
+      <div class="upload-card" id="uploadCard" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleDrop(event)">
+        <input type="file" id="fileInput" accept="image/*" onchange="handleFileSelect(event)" hidden/>
+        <div class="upload-inner" id="uploadInner">
+          <div class="upload-icon-wrap">
+            <svg width="60" height="60" viewBox="0 0 60 60" fill="none"><circle cx="30" cy="30" r="28" stroke="#38bdf8" stroke-width="1" stroke-dasharray="4 4"/><path d="M30 40L30 24M22 30L30 22L38 30" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><rect x="20" y="40" width="20" height="3" rx="1.5" fill="#38bdf8" fill-opacity="0.5"/></svg>
+          </div>
+          <h3 class="upload-title">Drop vehicle image here</h3>
+          <p class="upload-sub">or click to browse files</p>
+          <button class="btn-upload" onclick="document.getElementById('fileInput').click()">Browse Files</button>
+          <p class="upload-formats">Supported: JPG, PNG, WEBP | Max 50MB</p>
+        </div>
+        <div class="upload-preview hidden" id="uploadPreview">
+          <img id="previewImg" src="" alt="Vehicle Preview"/>
+          <div class="preview-overlay"><div class="scan-line"></div><div class="detection-box" id="plateBox"></div><div class="scan-label">AI SCANNING...</div></div>
+          <button class="btn-change" onclick="resetUpload()">Change Image</button>
+        </div>
+      </div>
+      <button class="btn-scan" id="scanBtn" onclick="startScan()" style="display:none">
+        <span class="scan-btn-icon">🔍</span><span id="scanBtnText">Scan Vehicle</span>
+      </button>
+      <div class="scan-progress hidden" id="scanProgress">
+        <div class="progress-header"><span class="progress-label">AI ANALYSIS IN PROGRESS</span><span class="progress-pct" id="progressPct">0%</span></div>
+        <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+        <div class="progress-steps" id="progressSteps"><span class="step-active">Preprocessing...</span></div>
+      </div>
+    </div>
+
+    <!-- PRIMARY CCTV (Live Feed) -->
+    <div class="cctv-panel">
+      <div class="cctv-header">
+        <div class="cctv-title"><span class="live-dot pulse-red"></span>LIVE FEED — <span id="activeCamLabel">CAM 04</span></div>
+        <div class="cctv-controls">
+          <button class="cctv-btn" onclick="cycleCam()">CAM ↻</button>
+          <span class="cctv-time" id="cctvTime"></span>
+        </div>
+      </div>
+      <div class="cctv-feed">
+        <div class="cctv-grid"><div class="cctv-h-line" style="top:33%"></div><div class="cctv-h-line" style="top:66%"></div><div class="cctv-v-line" style="left:33%"></div><div class="cctv-v-line" style="left:66%"></div></div>
+        <div class="cctv-scanline"></div><div class="cctv-vignette"></div>
+        <div class="cctv-vehicle-sim">
+          <div class="sim-road"></div>
+          <div class="sim-car">
+            <svg width="64" height="32" viewBox="0 0 64 32" fill="none"><rect x="8" y="12" width="48" height="14" rx="3" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><rect x="14" y="6" width="36" height="10" rx="4" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><circle cx="16" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="52" y="14" width="6" height="4" rx="1" fill="#fbbf24" fill-opacity="0.8"/><rect x="6" y="14" width="6" height="4" rx="1" fill="#ef4444" fill-opacity="0.8"/><rect x="22" y="15" width="20" height="5" rx="1" fill="#e2e8f0" fill-opacity="0.9"/></svg>
+            <div class="license-plate-sim" id="simPlate">MH-12-AB-4521</div>
+          </div>
+          <div class="detection-overlay-box" id="detectionBox"></div>
+        </div>
+        <div class="cctv-overlay-info">
+          <div class="cam-id" id="camId">CAM_04 • ZONE_C • NASHIK</div>
+          <div class="ai-status"><span class="ai-dot"></span>AI SCANNING…</div>
+        </div>
+        <div class="conf-meter">
+          <span class="conf-label">CONFIDENCE</span>
+          <div class="conf-bar-track"><div class="conf-bar-fill" id="confBarFill" style="width:0%"></div></div>
+          <span class="conf-pct" id="confPct">—</span>
+        </div>
+      </div>
+      <div class="cctv-footer">
+        <span class="cam-spec">4K • 60FPS • IR ENABLED</span>
+        <span class="network-status"><span class="pulse-green status-dot"></span> NETWORK OK</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUICK SCAN -->
+  <div class="sample-section">
+    <p class="sample-label">// QUICK SCAN — SAMPLE VEHICLES</p>
+    <div class="sample-plates" id="quickScanPlates">
+      <button class="plate-btn stolen" onclick="quickScan('MH-12-AB-4521','STOLEN')">MH-12-AB-4521 🔴</button>
+      <button class="plate-btn safe"   onclick="quickScan('DL-09-CD-7733','SAFE')">DL-09-CD-7733 🟢</button>
+      <button class="plate-btn stolen" onclick="quickScan('RJ-14-XY-9988','STOLEN')">RJ-14-XY-9988 🔴</button>
+      <button class="plate-btn safe"   onclick="quickScan('KA-01-MN-2211','SAFE')">KA-01-MN-2211 🟢</button>
+    </div>
+  </div>
+
+  <!-- MULTI-CCTV GRID -->
+  <div class="section-label" style="margin-top:56px">// CITY SURVEILLANCE GRID — LIVE FEEDS</div>
+  <h2 class="section-title" style="font-size:1.4rem">Command Room <span class="neon-cyan">Multi-Camera View</span></h2>
+  <div class="cctv-grid-4">
+    <div class="mini-cam" id="miniCam1">
+      <div class="mini-cam-header"><span class="live-dot pulse-red" style="width:6px;height:6px"></span>CAM_01 — ZONE_A NASHIK</div>
+      <div class="mini-cam-feed">
+        <div class="mini-scanline"></div>
+        <div class="mini-car-wrap"><div class="mini-car" style="animation-duration:5s"><svg width="40" height="20" viewBox="0 0 64 32" fill="none"><rect x="8" y="12" width="48" height="14" rx="3" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><rect x="14" y="6" width="36" height="10" rx="4" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><circle cx="16" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="52" y="14" width="6" height="4" rx="1" fill="#fbbf24" fill-opacity="0.8"/><rect x="6" y="14" width="6" height="4" rx="1" fill="#ef4444" fill-opacity="0.8"/><rect x="22" y="15" width="20" height="5" rx="1" fill="#e2e8f0" fill-opacity="0.9"/></svg><div class="mini-plate">MH-12-AB-4521</div></div></div>
+        <div class="mini-label">MONITORING</div>
+      </div>
+    </div>
+    <div class="mini-cam alert-cam" id="miniCam2">
+      <div class="mini-cam-header"><span class="live-dot pulse-red" style="width:6px;height:6px"></span>CAM_04 — ZONE_C NASHIK</div>
+      <div class="mini-cam-feed">
+        <div class="mini-scanline"></div>
+        <div class="mini-car-wrap"><div class="mini-car" style="animation-duration:4s"><svg width="40" height="20" viewBox="0 0 64 32" fill="none"><rect x="8" y="12" width="48" height="14" rx="3" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><rect x="14" y="6" width="36" height="10" rx="4" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><circle cx="16" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="52" y="14" width="6" height="4" rx="1" fill="#fbbf24" fill-opacity="0.8"/><rect x="6" y="14" width="6" height="4" rx="1" fill="#ef4444" fill-opacity="0.8"/><rect x="22" y="15" width="20" height="5" rx="1" fill="#e2e8f0" fill-opacity="0.9"/></svg><div class="mini-plate stolen-plate">MH-12-AB-4521</div></div></div>
+        <div class="mini-detect-box"></div>
+        <div class="mini-label stolen-label">⚠ STOLEN DETECTED</div>
+      </div>
+    </div>
+    <div class="mini-cam" id="miniCam3">
+      <div class="mini-cam-header"><span class="live-dot pulse-green" style="width:6px;height:6px"></span>CAM_07 — ZONE_B PUNE</div>
+      <div class="mini-cam-feed mini-idle">
+        <div class="mini-scanline"></div>
+        <div class="mini-car-wrap"><div class="mini-car" style="animation-duration:7s;animation-direction:reverse"><svg width="40" height="20" viewBox="0 0 64 32" fill="none"><rect x="8" y="12" width="48" height="14" rx="3" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><rect x="14" y="6" width="36" height="10" rx="4" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><circle cx="16" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="52" y="14" width="6" height="4" rx="1" fill="#fbbf24" fill-opacity="0.8"/><rect x="6" y="14" width="6" height="4" rx="1" fill="#ef4444" fill-opacity="0.8"/><rect x="22" y="15" width="20" height="5" rx="1" fill="#e2e8f0" fill-opacity="0.9"/></svg><div class="mini-plate">RJ-14-XY-9988</div></div></div>
+        <div class="mini-label">MONITORING</div>
+      </div>
+    </div>
+    <div class="mini-cam" id="miniCam4">
+      <div class="mini-cam-header"><span class="live-dot pulse-green" style="width:6px;height:6px"></span>CAM_12 — ZONE_D MUMBAI</div>
+      <div class="mini-cam-feed mini-idle" style="--idle-hue:200deg">
+        <div class="mini-scanline"></div>
+        <div class="mini-car-wrap"><div class="mini-car" style="animation-duration:6s"><svg width="40" height="20" viewBox="0 0 64 32" fill="none"><rect x="8" y="12" width="48" height="14" rx="3" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><rect x="14" y="6" width="36" height="10" rx="4" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1"/><circle cx="16" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><circle cx="48" cy="27" r="4" fill="#0f172a" stroke="#38bdf8" stroke-width="1.5"/><rect x="52" y="14" width="6" height="4" rx="1" fill="#fbbf24" fill-opacity="0.8"/><rect x="6" y="14" width="6" height="4" rx="1" fill="#ef4444" fill-opacity="0.8"/><rect x="22" y="15" width="20" height="5" rx="1" fill="#e2e8f0" fill-opacity="0.9"/></svg><div class="mini-plate">KA-01-MN-2211</div></div></div>
+        <div class="mini-label">MONITORING</div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><span class="footer-logo">TrackSafe</span><span class="footer-tagline">//SMART POLICING</span></div>
+  <div class="footer-info"><span>NIT Prototype · Team 7-Alpha · 2026</span><span class="footer-sep">|</span><span class="footer-status"><span class="pulse-green status-dot"></span> All Systems Operational</span></div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

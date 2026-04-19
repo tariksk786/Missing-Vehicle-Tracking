@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<!-- Auth check -->
+<script>if(!localStorage.getItem('ts_auth'))window.location.href='login.html';</script>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrackSafe – AI Smart Policing | Home</title>
+  <meta name="description" content="TrackSafe: AI-powered smart policing system for real-time vehicle tracking and recovery."/>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="features.css"/>
+</head>
+<body data-page="home">
+<canvas id="particleCanvas"></canvas>
+<div id="toastNotif" class="toast-notif hidden"><span id="toastIcon">✅</span><span id="toastMsg">Done</span></div>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon">
+      <svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="1.5"/><path d="M8 14 C8 11 10 9 14 9 C18 9 20 11 20 14 C20 17 18 19 14 19 C10 19 8 17 8 14Z" fill="#38bdf8" fill-opacity="0.2" stroke="#38bdf8" stroke-width="1"/><circle cx="14" cy="14" r="2.5" fill="#38bdf8"/><path d="M14 6 L14 8 M14 20 L14 22 M6 14 L8 14 M20 14 L22 14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg>
+    </div>
+    <div><div class="brand-name">TrackSafe</div><div class="brand-sub">SMART POLICING</div></div>
+  </div>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html" class="nav-link active">Home</a>
+    <a href="detection.html" class="nav-link">Detection</a>
+    <a href="faceid.html" class="nav-link">Deep Search</a>
+    <a href="result.html" class="nav-link">Results</a>
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="analytics.html" class="nav-link">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <div class="sys-status"><span class="status-dot pulse-green"></span><span class="status-text">SYS ONLINE</span></div>
+    <div class="nav-time" id="navClock"></div>
+    <div class="officer-chip" id="officerChip"></div>
+    <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+  </div>
+</nav>
+
+<main class="page">
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge"><span class="badge-dot pulse-cyan"></span>AI-POWERED SURVEILLANCE SYSTEM v4.2</div>
+    <h1 class="hero-title">
+      <span class="title-line">AI-Powered</span>
+      <span class="title-line neon-cyan">Vehicle Surveillance</span>
+      <span class="title-line">System</span>
+    </h1>
+    <p class="hero-sub">Track. Detect. Recover.</p>
+    <p class="hero-desc">Next-generation smart policing platform powered by deep learning and real-time GPS tracking. Protecting smart cities, one vehicle at a time.</p>
+    <div class="hero-cta">
+      <a href="detection.html" class="btn-primary glow-btn"><span class="btn-icon">🛰️</span> Start Tracking</a>
+      <a href="dashboard.html" class="btn-secondary"><span class="btn-icon">📊</span> Live Dashboard</a>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item"><span class="stat-num" id="stat1">0</span><span class="stat-label">Vehicles Tracked</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><span class="stat-num" id="stat2">0</span><span class="stat-label">Recovered (30d)</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><span class="stat-num" id="stat3">0</span><span class="stat-label">% AI Accuracy</span></div>
+      <div class="stat-divider"></div>
+      <div class="stat-item"><span class="stat-num" id="stat4">0</span><span class="stat-label">ms Avg Detection</span></div>
+    </div>
+  </div>
+
+  <!-- RADAR -->
+  <div class="floating-visual">
+    <div class="radar-ring ring1"></div><div class="radar-ring ring2"></div><div class="radar-ring ring3"></div>
+    <div class="radar-sweep"></div>
+    <div class="radar-center"><svg width="40" height="40" viewBox="0 0 40 40" fill="none"><path d="M8 26 L10 18 L14 16 L26 16 L30 18 L32 26 L8 26Z" fill="#38bdf8" fill-opacity="0.3" stroke="#38bdf8" stroke-width="1.5"/><circle cx="13" cy="27" r="2.5" fill="#38bdf8"/><circle cx="27" cy="27" r="2.5" fill="#38bdf8"/><rect x="16" y="19" width="8" height="5" rx="1" fill="#38bdf8" fill-opacity="0.5"/></svg></div>
+    <div class="vehicle-blip blip1"></div><div class="vehicle-blip blip2"></div><div class="vehicle-blip blip3"></div>
+  </div>
+
+  <!-- FEATURES -->
+  <div class="section-label">// CORE MODULES</div>
+  <h2 class="section-title">Built for the Modern <span class="neon-cyan">Smart City</span></h2>
+  <p class="section-sub">Three pillars of next-generation policing — fused into one unified platform.</p>
+  <div class="features-grid">
+    <a href="detection.html" class="feature-card">
+      <div class="card-icon-wrap cyan"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="8" stroke="#38bdf8" stroke-width="1.5"/><path d="M10 14L13 17L18 11" stroke="#38bdf8" stroke-width="2" stroke-linecap="round"/><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="0.5" stroke-dasharray="3 3"/></svg></div>
+      <div class="module-tag">// MODULE_01</div>
+      <h3>AI Detection</h3>
+      <p>License plate recognition powered by deep neural networks with 99.2% accuracy across all conditions.</p>
+      <div class="card-arrow">→</div>
+    </a>
+    <a href="result.html" class="feature-card" style="text-decoration:none">
+      <div class="card-icon-wrap red"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 4L22 22H6L14 4Z" fill="#ef4444" fill-opacity="0.2" stroke="#ef4444" stroke-width="1.5"/><line x1="14" y1="10" x2="14" y2="16" stroke="#ef4444" stroke-width="2"/><circle cx="14" cy="19" r="1" fill="#ef4444"/></svg></div>
+      <div class="module-tag">// MODULE_02</div>
+      <h3>Real-Time Alerts</h3>
+      <p>Instant push notifications to nearest patrol units the moment a stolen vehicle is detected.</p>
+      <div class="card-arrow">→</div>
+    </a>
+    <a href="dashboard.html" class="feature-card" style="text-decoration:none">
+      <div class="card-icon-wrap green"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><path d="M14 4C10 4 6 8 6 13C6 19 14 24 14 24C14 24 22 19 22 13C22 8 18 4 14 4Z" stroke="#22c55e" stroke-width="1.5" fill="#22c55e" fill-opacity="0.15"/><circle cx="14" cy="13" r="3" fill="#22c55e"/></svg></div>
+      <div class="module-tag">// MODULE_03</div>
+      <h3>Smart Tracking</h3>
+      <p>City-wide CCTV mesh fused with GPS triangulation locates suspect vehicles in seconds.</p>
+      <div class="card-arrow">→</div>
+    </a>
+  </div>
+
+  <!-- WORKFLOW -->
+  <div class="section-label" style="margin-top:80px">// WORKFLOW</div>
+  <h2 class="section-title">How <span class="neon-cyan">TrackSafe</span> Works</h2>
+  <div class="workflow-steps">
+    <div class="workflow-step"><div class="step-num">01</div><div class="step-icon">📷</div><h4>CCTV Capture</h4><p>Camera feeds processed in real-time at 30fps across 500+ city nodes.</p></div>
+    <div class="workflow-connector"><div class="connector-line"></div><div class="connector-dot"></div></div>
+    <div class="workflow-step"><div class="step-num">02</div><div class="step-icon">🧠</div><h4>AI Analysis</h4><p>Deep learning extracts plate, vehicle type, color and cross-references crime database.</p></div>
+    <div class="workflow-connector"><div class="connector-line"></div><div class="connector-dot"></div></div>
+    <div class="workflow-step"><div class="step-num">03</div><div class="step-icon">🚨</div><h4>Instant Alert</h4><p>Stolen vehicle match triggers immediate alerts to nearest patrol units with GPS.</p></div>
+    <div class="workflow-connector"><div class="connector-line"></div><div class="connector-dot"></div></div>
+    <div class="workflow-step"><div class="step-num">04</div><div class="step-icon">✅</div><h4>Recovery</h4><p>Field officers confirm interception and case is logged in the national database.</p></div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><span class="footer-logo">TrackSafe</span><span class="footer-tagline">//SMART POLICING</span></div>
+  <div class="footer-info">
+    <span>NIT Prototype · Team 7-Alpha · 2026</span><span class="footer-sep">|</span>
+    <span>Powered by Deep Neural Networks</span><span class="footer-sep">|</span>
+    <span class="footer-status"><span class="pulse-green status-dot"></span> All Systems Operational</span>
+  </div>
+</footer>
+<script src="app.js"></script>
+</body>
+</html>

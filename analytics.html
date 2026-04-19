@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrackSafe – Analytics & Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="features.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body data-page="analytics">
+<canvas id="particleCanvas"></canvas>
+<div id="toastNotif" class="toast-notif hidden"><span id="toastIcon">✅</span><span id="toastMsg">Done</span></div>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="1.5"/><circle cx="14" cy="14" r="2.5" fill="#38bdf8"/><path d="M14 6L14 8M14 20L14 22M6 14L8 14M20 14L22 14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div><div class="brand-name">TrackSafe</div><div class="brand-sub">SMART POLICING</div></div>
+  </div>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="detection.html" class="nav-link">Detection</a>
+    <a href="faceid.html" class="nav-link">Deep Search</a>
+    <a href="result.html" class="nav-link">Results</a>
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="analytics.html" class="nav-link active">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <div class="sys-status"><span class="status-dot pulse-green"></span><span class="status-text">SYS ONLINE</span></div>
+    <div class="nav-time" id="navClock"></div>
+    <div class="officer-chip" id="officerChip"></div>
+    <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+  </div>
+</nav>
+
+<main class="page">
+  <div class="page-header">
+    <div class="page-badge">// INTELLIGENCE & ANALYTICS CENTER</div>
+    <h1 class="page-title">City-Wide <span class="neon-cyan">Analytics</span></h1>
+    <p class="page-sub">AI-driven insights on vehicle theft patterns, detection rates and recovery performance</p>
+  </div>
+
+  <!-- KPI ROW -->
+  <div class="dash-metrics" style="margin-bottom:28px">
+    <div class="dash-metric-card"><div class="metric-icon cyan-icon">📊</div><div class="metric-data"><div class="metric-big" id="an1">0</div><div class="metric-title">Total Scans (7d)</div><div class="metric-delta up">↑ +18.3% vs last week</div></div></div>
+    <div class="dash-metric-card"><div class="metric-icon red-icon">🔴</div><div class="metric-data"><div class="metric-big" id="an2">0</div><div class="metric-title">Stolen Detected</div><div class="metric-delta up">↑ +6 today</div></div></div>
+    <div class="dash-metric-card"><div class="metric-icon green-icon">✅</div><div class="metric-data"><div class="metric-big" id="an3">0</div><div class="metric-title">Recovery Rate</div><div class="metric-delta up">↑ Best in region</div></div></div>
+    <div class="dash-metric-card"><div class="metric-icon yellow-icon">⏱️</div><div class="metric-data"><div class="metric-big" id="an4">0</div><div class="metric-title">Avg Response (min)</div><div class="metric-delta neutral">→ -1.2 min improved</div></div></div>
+  </div>
+
+  <!-- CHARTS GRID -->
+  <div class="analytics-grid">
+    <!-- Bar Chart: Detections per day -->
+    <div class="chart-card wide-card">
+      <div class="chart-card-header">
+        <span class="card-badge cyan">DAILY DETECTIONS — LAST 7 DAYS</span>
+        <span class="chart-tag">Stolen vs Recovered</span>
+      </div>
+      <div class="chart-wrap"><canvas id="barChart"></canvas></div>
+    </div>
+
+    <!-- Doughnut: Status Breakdown -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <span class="card-badge red">STATUS BREAKDOWN</span>
+      </div>
+      <div class="chart-wrap donut-wrap"><canvas id="donutChart"></canvas></div>
+      <div class="donut-legend">
+        <div class="legend-item"><span style="background:#ef4444"></span>Stolen (48%)</div>
+        <div class="legend-item"><span style="background:#22c55e"></span>Recovered (32%)</div>
+        <div class="legend-item"><span style="background:#fbbf24"></span>Tracking (20%)</div>
+      </div>
+    </div>
+
+    <!-- Line Chart: Confidence Scores -->
+    <div class="chart-card">
+      <div class="chart-card-header">
+        <span class="card-badge green">AI CONFIDENCE TREND</span>
+      </div>
+      <div class="chart-wrap"><canvas id="lineChart"></canvas></div>
+    </div>
+
+    <!-- Zone Heatmap Table -->
+    <div class="chart-card wide-card">
+      <div class="chart-card-header">
+        <span class="card-badge cyan">CITY ZONE HOTSPOT ANALYSIS</span>
+        <span class="chart-tag">Incidents per zone</span>
+      </div>
+      <div class="zone-heatmap" id="zoneHeatmap"></div>
+    </div>
+
+    <!-- Hourly area chart -->
+    <div class="chart-card wide-card">
+      <div class="chart-card-header">
+        <span class="card-badge red pulse-badge">HOURLY DETECTION ACTIVITY — TODAY</span>
+      </div>
+      <div class="chart-wrap"><canvas id="areaChart"></canvas></div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><span class="footer-logo">TrackSafe</span><span class="footer-tagline">//ANALYTICS ENGINE</span></div>
+  <div class="footer-info"><span>NIT Prototype · Team 7-Alpha · 2026</span><span class="footer-sep">|</span><span class="footer-status"><span class="pulse-green status-dot"></span> All Systems Operational</span></div>
+</footer>
+<script src="app.js"></script>
+<script>
+// Chart defaults
+Chart.defaults.color = '#64748b';
+Chart.defaults.borderColor = 'rgba(56,189,248,0.08)';
+Chart.defaults.font.family = "'JetBrains Mono', monospace";
+
+const days = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'];
+const stolen_data    = [14, 22, 18, 31, 27, 19, 24];
+const recovered_data = [8, 14, 11, 22, 18, 13, 17];
+
+// BAR CHART
+new Chart(document.getElementById('barChart'), {
+  type:'bar',
+  data:{
+    labels:days,
+    datasets:[
+      { label:'Stolen Detected', data:stolen_data, backgroundColor:'rgba(239,68,68,0.6)', borderColor:'#ef4444', borderWidth:1, borderRadius:4 },
+      { label:'Recovered',       data:recovered_data, backgroundColor:'rgba(34,197,94,0.5)', borderColor:'#22c55e', borderWidth:1, borderRadius:4 },
+    ]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#94a3b8', boxWidth:12 } } }, scales:{ x:{ grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b' } }, y:{ grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b' } } } }
+});
+
+// DOUGHNUT
+new Chart(document.getElementById('donutChart'), {
+  type:'doughnut',
+  data:{
+    labels:['Stolen','Recovered','Tracking'],
+    datasets:[{ data:[48,32,20], backgroundColor:['rgba(239,68,68,0.8)','rgba(34,197,94,0.8)','rgba(251,191,36,0.8)'], borderColor:['#ef4444','#22c55e','#fbbf24'], borderWidth:2 }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, cutout:'70%', plugins:{ legend:{ display:false } } }
+});
+
+// LINE CHART — AI confidence
+new Chart(document.getElementById('lineChart'), {
+  type:'line',
+  data:{
+    labels:days,
+    datasets:[{ label:'AI Confidence %', data:[91,93,90,95,94,92,96], borderColor:'#38bdf8', backgroundColor:'rgba(56,189,248,0.1)', borderWidth:2, tension:0.4, fill:true, pointBackgroundColor:'#38bdf8', pointRadius:4 }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#94a3b8' } } }, scales:{ x:{ grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b' } }, y:{ min:80, max:100, grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b', callback: v => v+'%' } } } }
+});
+
+// AREA CHART — Hourly
+const hours = ['00','02','04','06','08','10','12','14','16','18','20','22'];
+new Chart(document.getElementById('areaChart'), {
+  type:'line',
+  data:{
+    labels:hours.map(h=>h+':00'),
+    datasets:[{ label:'Detections', data:[2,1,0,3,8,14,19,22,17,21,15,9], borderColor:'#ef4444', backgroundColor:'rgba(239,68,68,0.1)', borderWidth:2, tension:0.4, fill:true, pointBackgroundColor:'#ef4444', pointRadius:3 }]
+  },
+  options:{ responsive:true, maintainAspectRatio:false, plugins:{ legend:{ labels:{ color:'#94a3b8' } } }, scales:{ x:{ grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b' } }, y:{ grid:{ color:'rgba(56,189,248,0.05)' }, ticks:{ color:'#64748b' } } } }
+});
+
+// ZONE HEATMAP
+const zones = [
+  { name:'Zone A — City Center',  incidents:31, pct:85 },
+  { name:'Zone B — Old City',     incidents:24, pct:65 },
+  { name:'Zone C — Highway NH3',  incidents:42, pct:100 },
+  { name:'Zone D — Industrial',   incidents:18, pct:48 },
+  { name:'Zone E — Residential',  incidents:11, pct:30 },
+  { name:'Zone F — Airport Road', incidents:28, pct:75 },
+];
+const hm = document.getElementById('zoneHeatmap');
+hm.innerHTML = zones.map(z=>`
+  <div class="zone-row">
+    <div class="zone-name">${z.name}</div>
+    <div class="zone-bar-wrap">
+      <div class="zone-bar-fill" style="width:${z.pct}%;background:${z.pct>80?'#ef4444':z.pct>50?'#fbbf24':'#22c55e'}"></div>
+    </div>
+    <div class="zone-count">${z.incidents}</div>
+  </div>`).join('');
+</script>
+</body>
+</html>

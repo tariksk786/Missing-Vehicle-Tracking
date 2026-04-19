@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrackSafe – Detection Results</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Orbitron:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="features.css"/>
+  <!-- PRINT STYLES FOR PDF REPORT -->
+  <style>
+    @media print {
+      body { background:#fff !important; color:#000 !important; }
+      canvas, .navbar, .footer, .btn-notify, .btn-trigger-alert, .alert-overlay,
+      .flash-border, #toastNotif, .result-right > div:last-child, .page-header { display:none !important; }
+      .page { padding:20px !important; }
+      .result-layout { grid-template-columns:1fr 1fr !important; }
+      .result-card { border:1px solid #ccc !important; background:#fff !important; color:#000 !important; box-shadow:none !important; }
+      .neon-cyan,.page-title { color:#0284c7 !important; text-shadow:none !important; }
+      .metric-value,.plate-value,.status-text-big { color:#000 !important; text-shadow:none !important; }
+      .card-badge { background:#eee !important; color:#333 !important; border-color:#ccc !important; }
+      .tracking-map { display:none !important; }
+      #printHeader { display:block !important; }
+      .metric-bar-fill { background:#0284c7 !important; box-shadow:none !important; }
+    }
+    #printHeader { display:none; border-bottom:2px solid #0284c7; padding-bottom:12px; margin-bottom:16px; }
+    #printHeader h2 { color:#0284c7; font-family:'Orbitron',sans-serif; margin:0; }
+    #printHeader p { margin:4px 0; font-size:0.85rem; color:#555; }
+  </style>
+</head>
+<body data-page="result">
+<canvas id="particleCanvas"></canvas>
+
+<!-- PRINT HEADER (only shows in print) -->
+<div id="printHeader">
+  <h2>🚔 TRACKSAFE — FIR EVIDENCE REPORT</h2>
+  <p><strong>Case No:</strong> TS-2026-<span id="caseNo">7821</span> &nbsp;|&nbsp; <strong>Generated:</strong> <span id="printTime"></span></p>
+  <p><strong>Officer:</strong> <span id="printOfficer">—</span> &nbsp;|&nbsp; <strong>Department:</strong> Nashik City Police — Smart Policing Unit</p>
+</div>
+
+<!-- ALERT OVERLAY -->
+<div id="alertOverlay" class="alert-overlay hidden">
+  <div class="alert-modal">
+    <div class="alert-icon">🚨</div>
+    <div class="alert-title">STOLEN VEHICLE DETECTED</div>
+    <div class="alert-plate" id="alertPlate">MH-12-AB-4521</div>
+    <div class="alert-info">Last seen: <span id="alertLocation">Nashik City Center</span></div>
+    <div class="alert-actions">
+      <button class="btn-alert-notify" onclick="notifyPolice()">Notify Police</button>
+      <button class="btn-alert-mute" onclick="muteAlert()">🔇 Mute</button>
+      <button class="btn-alert-dismiss" onclick="dismissAlert()">Dismiss</button>
+    </div>
+    <div class="alert-timer-bar"><div class="alert-timer-fill" id="alertTimerFill"></div></div>
+  </div>
+</div>
+
+<!-- SMS MODAL -->
+<div id="smsModal" class="alert-overlay hidden">
+  <div class="sms-modal">
+    <div class="sms-header">
+      <span class="card-badge green">📲 NOTIFICATION SENT</span>
+      <button onclick="closeSmsModal()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:1.2rem">✕</button>
+    </div>
+    <div class="sms-channels">
+      <div class="sms-item whatsapp">
+        <div class="sms-icon">💬</div>
+        <div class="sms-content">
+          <div class="sms-label">WhatsApp — PCR 100</div>
+          <div class="sms-body" id="smsBody">—</div>
+        </div>
+        <div class="sms-status sent">✓ SENT</div>
+      </div>
+      <div class="sms-item sms-blue">
+        <div class="sms-icon">📱</div>
+        <div class="sms-content">
+          <div class="sms-label">SMS — Control Room</div>
+          <div class="sms-body" id="smsBody2">—</div>
+        </div>
+        <div class="sms-status sent">✓ SENT</div>
+      </div>
+      <div class="sms-item radio">
+        <div class="sms-icon">📡</div>
+        <div class="sms-content">
+          <div class="sms-label">Radio Broadcast — All Units</div>
+          <div class="sms-body">Broadcast on Channel 7-Alpha. All patrol units alerted.</div>
+        </div>
+        <div class="sms-status sent">✓ LIVE</div>
+      </div>
+    </div>
+    <button class="btn-scan" style="margin-top:16px" onclick="closeSmsModal()">Close</button>
+  </div>
+</div>
+
+<div id="toastNotif" class="toast-notif hidden"><span id="toastIcon">✅</span><span id="toastMsg">Done</span></div>
+<div id="flashBorder" class="flash-border hidden"></div>
+
+<nav class="navbar">
+  <div class="nav-brand">
+    <div class="brand-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="1.5"/><circle cx="14" cy="14" r="2.5" fill="#38bdf8"/><path d="M14 6L14 8M14 20L14 22M6 14L8 14M20 14L22 14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div><div class="brand-name">TrackSafe</div><div class="brand-sub">SMART POLICING</div></div>
+  </div>
+  <div class="nav-links" id="navLinks">
+    <a href="index.html" class="nav-link">Home</a>
+    <a href="detection.html" class="nav-link">Detection</a>
+    <a href="faceid.html" class="nav-link">Deep Search</a>
+    <a href="result.html" class="nav-link active">Results</a>
+    <a href="dashboard.html" class="nav-link">Dashboard</a>
+    <a href="analytics.html" class="nav-link">Analytics</a>
+  </div>
+  <div class="nav-right">
+    <div class="sys-status"><span class="status-dot pulse-green"></span><span class="status-text">SYS ONLINE</span></div>
+    <div class="nav-time" id="navClock"></div>
+    <div class="officer-chip" id="officerChip"></div>
+    <button class="hamburger" onclick="toggleMobileMenu()">☰</button>
+  </div>
+</nav>
+
+<main class="page">
+  <div class="page-header" style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px">
+    <div>
+      <div class="page-badge">// ANALYSIS COMPLETE — CASE #<span id="caseNoDisplay">7821</span></div>
+      <h1 class="page-title">Detection <span class="neon-cyan">Results</span></h1>
+      <p class="page-sub">AI analysis complete — threat assessment and tracking initiated</p>
+    </div>
+    <button class="btn-primary" onclick="downloadReport()" style="margin-top:8px;white-space:nowrap">
+      📄 Download FIR Report
+    </button>
+  </div>
+
+  <div class="result-layout">
+    <!-- LEFT: AI ANALYSIS + STATUS -->
+    <div class="result-left">
+      <div class="result-card ai-card">
+        <div class="card-header">
+          <span class="card-badge cyan">AI ANALYSIS</span>
+          <span class="analysis-time" id="analysisTime">—</span>
+        </div>
+        <div class="vehicle-image-wrap">
+          <div class="vehicle-image-placeholder" id="vehicleImgWrap">
+            <svg width="120" height="70" viewBox="0 0 120 70" fill="none"><rect x="10" y="25" width="100" height="35" rx="6" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5"/><rect x="22" y="10" width="76" height="22" rx="7" fill="#1e3a5f" stroke="#38bdf8" stroke-width="1.5"/><circle cx="28" cy="62" r="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><circle cx="92" cy="62" r="8" fill="#0f172a" stroke="#38bdf8" stroke-width="2"/><rect x="42" y="29" width="36" height="13" rx="2" fill="#e2e8f0" fill-opacity="0.95"/><rect x="98" y="30" width="12" height="8" rx="2" fill="#fbbf24" fill-opacity="0.9"/><rect x="10" y="30" width="12" height="8" rx="2" fill="#ef4444" fill-opacity="0.8"/></svg>
+          </div>
+          <div class="scan-overlay-result"><div class="scan-h-line"></div><div class="plate-detect-box" id="plateBox" style="display:block"></div></div>
+        </div>
+        <div class="ai-metrics">
+          <div class="metric-row"><span class="metric-label">PLATE NUMBER</span><span class="metric-value plate-value" id="resultPlate">—</span></div>
+          <div class="metric-row"><span class="metric-label">CONFIDENCE</span><div class="metric-bar-wrap"><div class="metric-bar-track"><div class="metric-bar-fill" id="confResultBar" style="width:0%"></div></div><span class="metric-pct" id="confResultPct">—</span></div></div>
+          <div class="metric-row"><span class="metric-label">VEHICLE TYPE</span><span class="metric-value" id="vehicleType">—</span></div>
+          <div class="metric-row"><span class="metric-label">THREAT LEVEL</span><span class="threat-badge" id="threatBadge">—</span></div>
+        </div>
+      </div>
+
+      <div class="result-card status-card" id="statusCard">
+        <div class="status-icon-big" id="statusIcon">—</div>
+        <div class="status-text-big" id="statusTextBig">ANALYZING…</div>
+        <div class="status-sub-text" id="statusSubText">Please wait…</div>
+        <div class="police-notif hidden" id="policeNotif"><span class="notif-icon">🚔</span><span class="notif-text">Police Notified — ETA 4 min</span></div>
+      </div>
+
+      <!-- OWNER DETAILS CARD -->
+      <div class="result-card owner-card" id="ownerCard" style="display:none">
+        <div class="card-header">
+          <span class="card-badge red pulse-badge">🔐 CLASSIFIED — OWNER RECORDS</span>
+        </div>
+        <div class="decrypt-progress" id="decryptProgress">
+          <div class="decrypt-bar-track"><div class="decrypt-bar-fill" id="decryptFill"></div></div>
+          <div class="decrypt-label" id="decryptLabel">Querying National Vehicle Registry...</div>
+        </div>
+        <div class="owner-fields hidden" id="ownerFields">
+          <div class="owner-row"><span class="owner-label">OWNER NAME</span><span class="owner-value" id="ownerName">████████</span></div>
+          <div class="owner-row"><span class="owner-label">ADDRESS</span><span class="owner-value" id="ownerAddr">████████████</span></div>
+          <div class="owner-row"><span class="owner-label">PHONE</span><span class="owner-value" id="ownerPhone">██████████</span></div>
+          <div class="owner-row"><span class="owner-label">REPORTED</span><span class="owner-value" id="ownerDate">—</span></div>
+          <div class="owner-row"><span class="owner-label">CASE NO.</span><span class="owner-value" id="ownerCase">—</span></div>
+          <div class="owner-row"><span class="owner-label">FIR STATUS</span><span class="threat-badge high" style="margin-left:0">ACTIVE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER: MAP -->
+    <div class="result-center">
+      <div class="result-card map-card">
+        <div class="card-header">
+          <span class="card-badge red">LIVE TRACKING</span>
+          <span class="map-coords" id="mapCoords">19.9975° N, 73.7898° E</span>
+        </div>
+        <div id="trackingMap" class="tracking-map"></div>
+        <div class="map-footer">
+          <div class="map-stat"><span class="map-stat-label">LAST SEEN</span><span class="map-stat-val" id="lastSeen">—</span></div>
+          <div class="map-stat"><span class="map-stat-label">SPEED</span><span class="map-stat-val" id="vehicleSpeed">—</span></div>
+          <div class="map-stat"><span class="map-stat-label">HEADING</span><span class="map-stat-val">N-NE</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: ALERTS + LOG + ACTIONS -->
+    <div class="result-right">
+      <div class="result-card alert-card">
+        <div class="alert-card-header">
+          <span class="card-badge red pulse-badge">ALERT SYSTEM</span>
+          <button class="btn-trigger-alert" onclick="triggerAlert()">⚡ Trigger</button>
+        </div>
+        <div class="alert-list">
+          <div class="alert-item critical"><span class="ai-icon">🚨</span><div><div class="alert-item-title">Stolen Vehicle Detected</div><div class="alert-item-sub" id="alertTime1">—</div></div></div>
+          <div class="alert-item warning"><span class="ai-icon">📡</span><div><div class="alert-item-title">Signal Lock Acquired</div><div class="alert-item-sub">GPS Lock: 99.8%</div></div></div>
+          <div class="alert-item info"><span class="ai-icon">🚔</span><div><div class="alert-item-title">Unit 7-Alpha Dispatched</div><div class="alert-item-sub">ETA: 4 minutes</div></div></div>
+        </div>
+        <button class="btn-notify" onclick="notifyPolice()">🚔 NOTIFY POLICE</button>
+      </div>
+
+      <div class="result-card log-card">
+        <div class="card-header"><span class="card-badge green">DETECTION LOG</span></div>
+        <div class="log-entries" id="logEntries"><div class="log-entry"><span class="log-time">—</span><span class="log-msg">Awaiting scan…</span></div></div>
+      </div>
+
+      <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap">
+        <a href="detection.html" class="btn-secondary" style="flex:1;display:inline-flex;justify-content:center;text-decoration:none;white-space:nowrap">← New Scan</a>
+        <button class="btn-primary" onclick="downloadReport()" style="flex:1;white-space:nowrap">📄 FIR Report</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="footer-brand"><span class="footer-logo">TrackSafe</span><span class="footer-tagline">//SMART POLICING</span></div>
+  <div class="footer-info"><span>NIT Prototype · Team 7-Alpha · 2026</span><span class="footer-sep">|</span><span class="footer-status"><span class="pulse-green status-dot"></span> All Systems Operational</span></div>
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

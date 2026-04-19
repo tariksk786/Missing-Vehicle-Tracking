@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<script>if(!localStorage.getItem('ts_citizen_auth'))window.location.href='citizen_login.html';</script>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>TrackSafe – Public / Citizen Portal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Orbitron:wght@400;600;700;900&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <link rel="stylesheet" href="style.css"/><link rel="stylesheet" href="features.css"/>
+  <style>
+    /* Specific styles for the public portal */
+    .citizen-hero { text-align:center; padding:60px 0 40px; }
+    .citizen-form-wrap { max-width:600px; margin:0 auto; background:var(--card); border:1px solid var(--border); border-radius:var(--radius-lg); padding:32px; backdrop-filter:blur(16px); }
+    .form-row { display:flex; gap:16px; margin-bottom:20px; flex-wrap:wrap; }
+    .form-col { flex:1; min-width:200px; }
+    .field-label { font-family:var(--font-mono); font-size:0.7rem; color:var(--text-muted); letter-spacing:1px; margin-bottom:8px; display:block; }
+    .field-input { width:100%; padding:12px 16px; background:rgba(0,0,0,0.4); border:1px solid rgba(56,189,248,0.2); border-radius:8px; color:var(--text); font-family:var(--font-mono); font-size:0.9rem; outline:none; transition:all .25s; }
+    .field-input:focus { border-color:var(--cyan); box-shadow:0 0 15px rgba(56,189,248,0.15); }
+    .btn-submit { width:100%; padding:16px; background:var(--red); color:#fff; border:none; border-radius:10px; font-family:var(--font-orb); font-size:0.95rem; font-weight:700; letter-spacing:2px; cursor:pointer; transition:all .3s; box-shadow:0 0 20px rgba(239,68,68,0.4); margin-top:16px; }
+    .btn-submit:hover { transform:translateY(-2px); box-shadow:0 0 40px rgba(239,68,68,0.6); }
+    .public-nav { position:fixed; top:0; left:0; right:0; height:64px; background:rgba(7,13,26,0.9); border-bottom:1px solid var(--border); display:flex; align-items:center; justify-content:space-between; padding:0 32px; z-index:1000; backdrop-filter:blur(16px); }
+    .public-page { padding:100px 20px 60px; min-height:100vh; position:relative; z-index:1; }
+    
+    /* Success Card */
+    .success-card { display:none; text-align:center; padding:40px 20px; }
+    .success-icon { font-size:4rem; margin-bottom:16px; animation:pulseGreen 2s infinite; display:inline-block; border-radius:50%; }
+    .success-title { font-family:var(--font-orb); font-size:1.6rem; color:var(--green); margin-bottom:12px; }
+    .success-sub { color:var(--text-dim); line-height:1.6; margin-bottom:24px; font-size:0.95rem; }
+    .fir-box { background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:8px; padding:16px; display:inline-block; font-family:var(--font-mono); color:var(--green); letter-spacing:2px; font-size:1.2rem; font-weight:700; margin-bottom:24px; }
+  </style>
+</head>
+<body>
+<canvas id="particleCanvas"></canvas>
+
+<nav class="public-nav">
+  <div class="nav-brand">
+    <div class="brand-icon"><svg width="28" height="28" viewBox="0 0 28 28" fill="none"><circle cx="14" cy="14" r="12" stroke="#38bdf8" stroke-width="1.5"/><circle cx="14" cy="14" r="2.5" fill="#38bdf8"/><path d="M14 6L14 8M14 20L14 22M6 14L8 14M20 14L22 14" stroke="#38bdf8" stroke-width="1.5" stroke-linecap="round"/></svg></div>
+    <div><div class="brand-name">TrackSafe</div><div class="brand-sub">PUBLIC PORTAL</div></div>
+  </div>
+  <div style="display:flex; align-items:center; gap:20px;">
+    <div style="cursor:pointer; display:flex; align-items:center; gap:8px;" onclick="logoutCitizen()">
+      <span class="pulse-green status-dot"></span>
+      <span id="citizenName" style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text);">CITIZEN</span>
+      <span style="font-size:0.6rem; color:var(--red);">[Log Out]</span>
+    </div>
+    <a href="login.html" class="btn-secondary" style="padding:8px 16px; font-size:0.8rem; text-decoration:none;">Officer Login ➔</a>
+  </div>
+</nav>
+
+<main class="public-page">
+  <div class="citizen-hero" id="heroSec">
+    <div class="page-badge">// CITIZEN REPORTING MODULE</div>
+    <h1 class="page-title">Citizen <span class="neon-cyan">Services</span></h1>
+    <p class="page-sub">Direct access to the Smart City Control Room.</p>
+  </div>
+
+  <div class="citizen-tabs" style="flex-wrap:wrap; gap:10px;">
+    <div class="cit-tab active" onclick="switchCitTab('report')">🚨 Report Vehicle</div>
+    <div class="cit-tab" onclick="switchCitTab('dashcam')">👁️ Live Edge-AI Cam</div>
+    <div class="cit-tab" onclick="switchCitTab('track')">🔍 Check Status</div>
+    <div class="cit-tab" onclick="switchCitTab('sos')">🛡️ Safety Map</div>
+    <div class="cit-tab" onclick="switchCitTab('audio')">🎙️ Fraud Analyzer</div>
+  </div>
+
+  <!-- REPORT PANEL -->
+  <div class="citizen-form-wrap cit-panel active" id="panel-report">
+    <div class="form-row">
+      <div class="form-col">
+        <label class="field-label">LICENSE PLATE NUMBER</label>
+        <input type="text" class="field-input" id="cPlate" placeholder="e.g. MH-12-AB-4521" style="text-transform:uppercase"/>
+      </div>
+      <div class="form-col">
+        <label class="field-label">VEHICLE MAKE & MODEL</label>
+        <input type="text" class="field-input" id="cMake" placeholder="e.g. Honda City Silver"/>
+      </div>
+    </div>
+    
+    <div class="form-row">
+      <div class="form-col">
+        <label class="field-label">LAST KNOWN LOCATION</label>
+        <input type="text" class="field-input" id="cLoc" placeholder="e.g. MG Road Parking"/>
+      </div>
+      <div class="form-col">
+        <label class="field-label">YOUR CONTACT NUMBER</label>
+        <input type="text" class="field-input" id="cPhone" placeholder="10-digit mobile number"/>
+      </div>
+    </div>
+
+    <button class="btn-submit" onclick="submitReport()">🚨 BROADCAST ALERT TO CONTROL ROOM</button>
+
+    <div class="auth-progress" id="reportProgress" style="display:none; margin-top:24px">
+      <div class="auth-progress-bar"><div class="auth-progress-fill" id="reportFill"></div></div>
+      <div class="auth-steps" id="reportStep">Encrypting data...</div>
+    </div>
+  </div>
+
+  <!-- TRACK PANEL -->
+  <div class="citizen-form-wrap cit-panel" id="panel-track">
+    <h2 class="section-title" style="font-size:1.4rem; text-align:center; margin-bottom:20px;">Track Investigation</h2>
+    <div class="form-row">
+      <div class="form-col">
+        <input type="text" class="field-input" id="trackFIR" placeholder="Enter Virtual FIR No. (e.g. TS-1024)" style="text-align:center; letter-spacing:3px; font-size:1.1rem;"/>
+      </div>
+    </div>
+    <button class="btn-secondary" style="width:100%; justify-content:center; padding:12px;" onclick="checkStatus()">Check Live Status</button>
+
+    <div class="tracker-wrap" id="trackerWrap" style="display:none;">
+      <div class="tracker-status-text" id="trackStatusText">INVESTIGATING</div>
+      
+      <div class="timeline" id="trackTimeline">
+        <div class="timeline-track" id="tTrack" style="width:50%;"></div>
+        <div class="time-step completed" id="tStep1">
+          <div class="step-dot">1</div><div class="step-label">Reported</div>
+        </div>
+        <div class="time-step active" id="tStep2">
+          <div class="step-dot">2</div><div class="step-label">Investigating</div>
+        </div>
+        <div class="time-step" id="tStep3">
+          <div class="step-dot">3</div><div class="step-label">Recovered</div>
+        </div>
+      </div>
+
+      <div class="cit-evidence" onclick="alert('Upload interface opened.')">
+        <div class="cit-ev-icon">📤</div>
+        <div class="cit-ev-text"><b>Upload Evidence</b><br>Submit CCTV or photos securely.</div>
+        <div style="color:var(--cyan)">➔</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SOS & MAP PANEL -->
+  <div class="citizen-form-wrap cit-panel" id="panel-sos" style="padding:0; overflow:hidden;">
+    <div style="padding:20px; text-align:center;">
+      <h2 class="section-title" style="font-size:1.4rem; margin-bottom:10px;">Emergency Assistance</h2>
+      <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:20px;">Instantly dispatch the nearest patrol unit to your live GPS location.</p>
+      <button class="btn-submit" id="sosBtn" onclick="triggerSOS()" style="border-radius:50px; padding:20px; font-size:1.5rem; background:linear-gradient(135deg, #ef4444, #991b1b); box-shadow:0 0 40px rgba(239,68,68,0.6); margin-bottom:20px; width:80%;">🚨 SEND SOS</button>
+      <div id="sosStatus" style="color:var(--green); font-family:var(--font-mono); font-weight:bold; display:none; margin-bottom:10px;">📍 Location Locked. First-Responder Drone Dispatched!</div>
+    </div>
+    <div id="citizenMap" style="height:350px; width:100%; border-top:1px solid rgba(56,189,248,0.2);"></div>
+  </div>
+
+  <!-- DASHCAM PANEL -->
+  <div class="citizen-form-wrap cit-panel" id="panel-dashcam" style="padding:0; overflow:hidden;">
+    <div style="padding:20px; text-align:center;">
+      <h2 class="section-title" style="font-size:1.4rem; margin-bottom:10px;">Live Edge-AI Dashcam</h2>
+      <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:20px;">Use your device camera to instantly scan license plates. Processing happens locally via Edge AI.</p>
+      
+      <div style="position:relative; width:100%; height:300px; background:#000; border-radius:12px; overflow:hidden;">
+        <video id="dashcamVideo" autoplay playsinline style="width:100%; height:100%; object-fit:cover;"></video>
+        <canvas id="dashcamCanvas" style="position:absolute; top:0; left:0; width:100%; height:100%;"></canvas>
+        <div id="camOverlayUI" style="position:absolute; bottom:10px; left:10px; right:10px; display:flex; justify-content:space-between; color:var(--cyan); font-family:var(--font-mono); font-size:0.7rem;">
+          <span><span class="pulse-green status-dot"></span> LIVE SCANNING...</span>
+          <span>FPS: 30 | YOLOv9-Edge</span>
+        </div>
+        <button id="startCamBtn" onclick="startDashcam()" class="btn-submit" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); width:60%; padding:15px; margin:0; z-index:10;">ACTIVATE SCANNER</button>
+      </div>
+      
+      <div id="scanResult" style="margin-top:20px; padding:15px; background:rgba(239,68,68,0.1); border:1px solid var(--red); border-radius:8px; display:none;">
+        <div style="color:var(--red); font-weight:bold; font-size:1.2rem; animation:blink 1s infinite;">⚠ STOLEN VEHICLE MATCH</div>
+        <div style="font-family:var(--font-mono); font-size:1.5rem; margin:10px 0; color:#fff;">MH-12-AB-4521</div>
+        <button class="btn-submit" onclick="submitReportFromScan('MH-12-AB-4521')" style="margin-top:0;">QUICK REPORT TO HQ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUDIO ANALYZER PANEL -->
+  <div class="citizen-form-wrap cit-panel" id="panel-audio" style="text-align:center;">
+    <h2 class="section-title" style="font-size:1.4rem; margin-bottom:10px;">Deepfake / Scam Call Analyzer</h2>
+    <p style="color:var(--text-dim); font-size:0.85rem; margin-bottom:20px;">Upload a suspicious audio clip. Our AI will analyze the spectrogram for Generative Voice Cloning signatures.</p>
+    
+    <div style="border:2px dashed rgba(56,189,248,0.3); border-radius:12px; padding:40px 20px; cursor:pointer; background:rgba(0,0,0,0.3); transition:all 0.2s;" id="audioDrop" onclick="document.getElementById('audioFile').click()" onmouseover="this.style.borderColor='var(--cyan)'" onmouseout="this.style.borderColor='rgba(56,189,248,0.3)'">
+      <div style="font-size:3rem; margin-bottom:10px;">📁</div>
+      <div style="font-family:var(--font-mono); color:var(--cyan); font-size:0.9rem;">CLICK TO UPLOAD AUDIO (.MP3 / .WAV)</div>
+      <input type="file" id="audioFile" style="display:none;" accept="audio/*" onchange="startAudioAnalysis(this)">
+    </div>
+
+    <div id="audioAnalysisArea" style="display:none; margin-top:20px;">
+      <div style="font-family:var(--font-mono); font-size:0.8rem; color:var(--text); margin-bottom:10px; text-align:left;"><span class="pulse-green status-dot"></span> SCANNING SPECTROGRAM FREQUENCIES...</div>
+      <div style="width:100%; height:150px; background:#000; border-radius:8px; border:1px solid rgba(56,189,248,0.3); position:relative; overflow:hidden;">
+        <canvas id="spectrogramCanvas" style="width:100%; height:100%;"></canvas>
+        <div id="audioScanLine" style="position:absolute; top:0; left:0; width:3px; height:100%; background:var(--cyan); box-shadow:0 0 15px var(--cyan);"></div>
+      </div>
+    </div>
+
+    <div id="audioResult" style="display:none; margin-top:20px; padding:20px; background:rgba(239,68,68,0.1); border:1px solid var(--red); border-radius:8px;">
+      <div style="font-size:2.5rem; margin-bottom:10px; animation:blink 1s infinite;">🚨</div>
+      <h3 style="color:var(--red); font-family:var(--font-orb); margin-bottom:10px; font-size:1.3rem;">98.4% PROBABILITY OF AI VOICE CLONE</h3>
+      <p style="color:#fff; font-size:0.9rem; line-height:1.5;">Signatures of synthetic vocal cord rendering detected. Do <span style="color:var(--red);font-weight:bold;">NOT</span> share personal information or transfer funds to the caller.</p>
+    </div>
+  </div>
+
+  <!-- SUCCESS CARD -->
+  <div class="citizen-form-wrap success-card" id="successCard">
+    <div class="success-icon">✅</div>
+    <h2 class="success-title">Alert Broadcasted Successfully</h2>
+    <div class="fir-box">VIRTUAL FIR: TS-<span id="randFIR">1024</span></div>
+    
+    <!-- Blockchain Ledger Verification -->
+    <div style="background:rgba(20,20,30,0.8); border:1px solid rgba(56,189,248,0.2); border-radius:8px; padding:12px; margin-bottom:20px; font-family:var(--font-mono); text-align:left;">
+      <div style="color:var(--cyan); font-size:0.7rem; letter-spacing:1px; margin-bottom:5px;">🔗 BLOCKCHAIN SECURED RECORD</div>
+      <div style="color:var(--text-dim); font-size:0.65rem; word-break:break-all;" id="blockHash"></div>
+      <div style="color:#22c55e; font-size:0.65rem; margin-top:5px;">✓ Immutable Record Verified on TS-Ledger</div>
+    </div>
+
+    <!-- WA Sim -->
+    <div class="wa-sim">
+      <div class="wa-header">
+        <div class="wa-avatar">🤖</div>
+        <div><div style="font-size:0.8rem; font-weight:bold; font-family:sans-serif;">TrackSafe Bot <span style="color:#22c55e">✓</span></div><div style="font-size:0.6rem; color:#aaa; font-family:sans-serif;">online</div></div>
+      </div>
+      <div class="wa-msg-container" id="waMsgs"></div>
+    </div>
+
+    <br/>
+    <button class="btn-secondary" onclick="location.reload()">Report Another Vehicle</button>
+  </div>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const cid = localStorage.getItem('ts_citizen_id');
+    if(cid) document.getElementById('citizenName').textContent = cid;
+  });
+
+  function logoutCitizen() {
+    localStorage.removeItem('ts_citizen_auth');
+    window.location.href = 'citizen_login.html';
+  }
+
+  function switchCitTab(tab) {
+    document.querySelectorAll('.cit-tab').forEach(e => e.classList.remove('active'));
+    document.querySelectorAll('.cit-panel').forEach(e => e.classList.remove('active'));
+    document.getElementById('panel-' + tab).classList.add('active');
+    if(event && event.target) event.target.classList.add('active');
+    if(tab === 'sos') setTimeout(initCitizenMap, 200);
+    if(tab !== 'dashcam' && stream) {
+      stream.getTracks().forEach(t => t.stop());
+      cancelAnimationFrame(animFrame);
+      document.getElementById('startCamBtn').style.display = 'block';
+      document.getElementById('scanResult').style.display = 'none';
+      document.getElementById('camOverlayUI').style.color = 'var(--cyan)';
+      document.getElementById('dashcamCanvas').style.boxShadow = 'none';
+    }
+  }
+
+  let stream = null;
+  let animFrame = null;
+  
+  async function startDashcam() {
+    const video = document.getElementById('dashcamVideo');
+    const canvas = document.getElementById('dashcamCanvas');
+    const btn = document.getElementById('startCamBtn');
+    
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      video.srcObject = stream;
+      btn.style.display = 'none';
+      
+      video.onloadedmetadata = () => {
+        canvas.width = video.clientWidth;
+        canvas.height = video.clientHeight;
+        drawAIOverlay();
+      };
+      
+      setTimeout(() => {
+        if(document.getElementById('panel-dashcam').classList.contains('active')) {
+          document.getElementById('scanResult').style.display = 'block';
+          triggerMatchVisuals();
+        }
+      }, 6000);
+      
+    } catch(err) {
+      alert("Camera access denied or unavailable. " + err.message);
+    }
+  }
+  
+  function drawAIOverlay() {
+    const canvas = document.getElementById('dashcamCanvas');
+    const ctx = canvas.getContext('2d');
+    let W = canvas.width; let H = canvas.height;
+    
+    let boxX = W*0.2; let boxY = H*0.3; let boxW = W*0.6; let boxH = H*0.4;
+    let scanLineY = 0;
+    
+    function render() {
+      ctx.clearRect(0,0,W,H);
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 8]);
+      ctx.strokeRect(boxX, boxY, boxW, boxH);
+      
+      ctx.setLineDash([]);
+      ctx.strokeStyle = 'rgba(56,189,248,0.8)';
+      ctx.beginPath();
+      ctx.moveTo(boxX, boxY + scanLineY);
+      ctx.lineTo(boxX + boxW, boxY + scanLineY);
+      ctx.stroke();
+      
+      scanLineY += 2;
+      if(scanLineY > boxH) scanLineY = 0;
+      
+      if(Math.random() > 0.92) {
+        ctx.strokeStyle = 'rgba(34,197,94,0.5)';
+        ctx.strokeRect(Math.random()*W, Math.random()*H, 20+Math.random()*30, 20+Math.random()*30);
+      }
+      
+      animFrame = requestAnimationFrame(render);
+    }
+    render();
+  }
+  
+  function triggerMatchVisuals() {
+    const canvas = document.getElementById('dashcamCanvas');
+    canvas.style.boxShadow = 'inset 0 0 80px rgba(239,68,68,0.9)';
+    document.getElementById('camOverlayUI').style.color = 'var(--red)';
+  }
+  
+  function submitReportFromScan(plate) {
+    switchCitTab('report');
+    document.getElementById('cPlate').value = plate;
+    document.getElementById('cMake').value = 'AI Auto-Detected';
+    document.getElementById('cLoc').value = 'Live Location';
+    if(stream) stream.getTracks().forEach(t => t.stop());
+    cancelAnimationFrame(animFrame);
+  }
+
+  let audioAnim = null;
+  function startAudioAnalysis(input) {
+    if(!input.files || input.files.length === 0) return;
+    document.getElementById('audioDrop').style.display = 'none';
+    document.getElementById('audioAnalysisArea').style.display = 'block';
+    
+    const canvas = document.getElementById('spectrogramCanvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = canvas.clientWidth;
+    canvas.height = canvas.clientHeight;
+    
+    // Draw fake spectrogram
+    for(let x=0; x<canvas.width; x+=4) {
+      for(let y=0; y<canvas.height; y+=4) {
+        const val = Math.random();
+        ctx.fillStyle = `rgba(${val*30}, ${val*180}, ${val*255}, ${val})`;
+        ctx.fillRect(x, y, 4, 4);
+      }
+    }
+
+    const scanLine = document.getElementById('audioScanLine');
+    let pos = 0;
+    
+    function animateScan() {
+      pos += 3;
+      scanLine.style.left = pos + 'px';
+      if(pos < canvas.width) {
+        audioAnim = requestAnimationFrame(animateScan);
+      } else {
+        cancelAnimationFrame(audioAnim);
+        document.getElementById('audioResult').style.display = 'block';
+      }
+    }
+    animateScan();
+  }
+
+  let citMap = null;
+  let droneMarker = null;
+
+  function initCitizenMap() {
+    if(citMap) return;
+    citMap = L.map('citizenMap', { zoomControl: false }).setView([19.9975, 73.7898], 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(citMap);
+    
+    // User location
+    L.circleMarker([19.9975, 73.7898], {radius:8, color:'#38bdf8', fillColor:'#38bdf8', fillOpacity:1}).addTo(citMap).bindPopup("You are here").openPopup();
+    
+    // Predictive Crime Hotspots (Heatmap simulation)
+    L.circle([19.9950, 73.7950], {color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.3, radius: 400}).addTo(citMap).bindPopup("Predictive Crime Hotspot: High Risk");
+    L.circle([20.0050, 73.7850], {color: '#fbbf24', fillColor: '#fbbf24', fillOpacity: 0.3, radius: 300}).addTo(citMap).bindPopup("Predictive Crime Hotspot: Medium Risk");
+
+    // Safe route home
+    const latlngs = [
+      [19.9975, 73.7898],
+      [19.9990, 73.7880],
+      [20.0000, 73.7800]
+    ];
+    L.polyline(latlngs, {color: '#22c55e', weight: 4, dashArray: '10, 10'}).addTo(citMap).bindPopup("AI Safe Route");
+
+    L.circle([20.0000, 73.7800], {color: '#22c55e', fillColor: '#22c55e', fillOpacity: 0.2, radius: 500}).addTo(citMap).bindPopup("Designated Safe Zone");
+  }
+
+  function spawnDrone() {
+    if(!citMap) return;
+    const startLoc = [20.0100, 73.7700];
+    const endLoc = [19.9975, 73.7898];
+    
+    if(!droneMarker) {
+      droneMarker = L.marker(startLoc, {
+        icon: L.divIcon({className:'', html:'<div style="font-size:24px; filter:drop-shadow(0 0 10px #38bdf8);">🚁</div>'})
+      }).addTo(citMap).bindPopup("First-Responder Drone (Dispatching)").openPopup();
+    }
+
+    let t = 0;
+    const droneInterval = setInterval(() => {
+      t += 0.02;
+      if(t >= 1) {
+        clearInterval(droneInterval);
+        droneMarker.bindPopup("Drone arrived. Live feed active.").openPopup();
+        return;
+      }
+      const lat = startLoc[0] + (endLoc[0] - startLoc[0]) * t;
+      const lng = startLoc[1] + (endLoc[1] - startLoc[1]) * t;
+      droneMarker.setLatLng([lat, lng]);
+    }, 100);
+  }
+
+  function triggerSOS() {
+    const btn = document.getElementById('sosBtn');
+    btn.innerHTML = 'LOCKING GPS...';
+    btn.style.opacity = '0.7';
+    setTimeout(() => {
+      btn.innerHTML = '🚨 SOS SENT';
+      btn.style.background = 'var(--green)';
+      btn.style.boxShadow = '0 0 40px var(--green)';
+      btn.style.opacity = '1';
+      document.getElementById('sosStatus').style.display = 'block';
+      spawnDrone();
+
+      // Push SOS to local storage
+      const sos = JSON.parse(localStorage.getItem('ts_sos_alerts') || '[]');
+      sos.push({
+        loc: '19.9975° N, 73.7898° E (Near Nashik City Center)',
+        time: new Date().toLocaleTimeString(),
+        status: 'active'
+      });
+      localStorage.setItem('ts_sos_alerts', JSON.stringify(sos));
+    }, 2000);
+  }
+
+  function generateHash() {
+    let res = '0x';
+    const chars = '0123456789abcdef';
+    for(let i=0; i<64; i++) res += chars[Math.floor(Math.random()*chars.length)];
+    return res;
+  }
+
+  function submitReport() {
+    const plate = document.getElementById('cPlate').value.trim();
+    if(!plate) { alert("Please enter the license plate number."); return; }
+    
+    document.querySelector('#panel-report .btn-submit').style.display = 'none';
+    document.getElementById('reportProgress').style.display = 'block';
+    
+    const firNo = Math.floor(1000 + Math.random() * 9000).toString();
+    const newReport = {
+      fir: 'TS-' + firNo,
+      plate: plate.toUpperCase(),
+      make: document.getElementById('cMake').value || 'Unknown',
+      loc: document.getElementById('cLoc').value || 'Unknown',
+      phone: document.getElementById('cPhone').value || 'Unknown',
+      status: 'pending', // pending, investigating, recovered
+      time: new Date().toLocaleTimeString('en-IN', {hour:'2-digit', minute:'2-digit'})
+    };
+
+    const steps = [
+      [20, 'Encrypting and securing report data...'],
+      [50, 'Minting Immutable FIR on Blockchain...'],
+      [80, 'Initiating city-wide AI tracking protocol...'],
+      [100, 'Alert delivered to active patrol units!']
+    ];
+    
+    let i = 0;
+    const t = setInterval(() => {
+      if(i >= steps.length) {
+        clearInterval(t);
+        // Save to localStorage
+        let reports = JSON.parse(localStorage.getItem('ts_citizen_reports') || '[]');
+        reports.push(newReport);
+        localStorage.setItem('ts_citizen_reports', JSON.stringify(reports));
+
+        setTimeout(() => {
+          document.getElementById('heroSec').style.display = 'none';
+          document.querySelectorAll('.citizen-tabs').forEach(e=>e.style.display='none');
+          document.getElementById('panel-report').style.display = 'none';
+          document.getElementById('randFIR').textContent = firNo;
+          document.getElementById('blockHash').textContent = 'Tx Hash: ' + generateHash();
+          document.getElementById('successCard').style.display = 'block';
+
+          // WA bot simulation
+          const wa = document.getElementById('waMsgs');
+          wa.innerHTML = '';
+          const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+          setTimeout(() => {
+            wa.innerHTML += `<div class="wa-msg out">Reported stolen vehicle ${plate}. <span class="wa-time">${time} ✓✓</span></div>`;
+            setTimeout(() => {
+              wa.innerHTML += `<div class="wa-msg in">Hello! TrackSafe AI here. We have received your report for <b>${plate}</b>.<span class="wa-time">${time}</span></div>`;
+              setTimeout(() => {
+                wa.innerHTML += `<div class="wa-msg in">Your Virtual FIR is <b>TS-${firNo}</b>. We have activated the city CCTV mesh and notified patrol Unit 7 Alpha. Be safe!<span class="wa-time">${time}</span></div>`;
+              }, 1500);
+            }, 1000);
+          }, 500);
+        }, 500);
+        return;
+      }
+      document.getElementById('reportFill').style.width = steps[i][0] + '%';
+      document.getElementById('reportStep').textContent = steps[i][1];
+      i++;
+    }, 800);
+  }
+
+  function checkStatus() {
+    const fir = document.getElementById('trackFIR').value.trim().toUpperCase();
+    if(!fir) return;
+    const reports = JSON.parse(localStorage.getItem('ts_citizen_reports') || '[]');
+    const report = reports.find(r => r.fir === fir);
+    const wrap = document.getElementById('trackerWrap');
+    if(!report) {
+      alert("FIR not found. Please verify the number.");
+      wrap.style.display = 'none';
+      return;
+    }
+    wrap.style.display = 'block';
+    const st = document.getElementById('trackStatusText');
+    const tr = document.getElementById('tTrack');
+    const s1 = document.getElementById('tStep1');
+    const s2 = document.getElementById('tStep2');
+    const s3 = document.getElementById('tStep3');
+
+    // Reset classes
+    s1.className = 'time-step completed';
+    s2.className = 'time-step';
+    s3.className = 'time-step';
+
+    if(report.status === 'pending') {
+      st.textContent = 'REPORT RECEIVED'; st.style.color = 'var(--text)';
+      tr.style.width = '0%';
+      s1.className = 'time-step active';
+    } else if(report.status === 'investigating') {
+      st.textContent = 'INVESTIGATING / AI TRACKING'; st.style.color = 'var(--yellow)';
+      tr.style.width = '50%';
+      s2.className = 'time-step active';
+    } else if(report.status === 'recovered') {
+      st.textContent = 'VEHICLE RECOVERED'; st.style.color = 'var(--green)';
+      tr.style.width = '100%';
+      s2.className = 'time-step completed';
+      s3.className = 'time-step recovered';
+    }
+  }
+</script>
+</body>
+</html>
